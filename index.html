@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIRDZ — gestão para restaurantes</title>
+<meta name="description" content="BIRDZ junta vendas, cardápio, estoque, clientes e dinheiro do seu restaurante em um só lugar e avisa o que fazer.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BIRDZ — conheça seu restaurante pelos dados">
+<meta property="og:description" content="Vendas, cardápio, estoque, clientes e dinheiro em um só lugar, com alertas que dizem o que fazer. Seja um restaurante piloto.">
+<meta property="og:image" content="https://lufelisantos.github.io/birdz/og.jpg">
+<meta property="og:url" content="https://lufelisantos.github.io/birdz/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#143529">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--green:#1e4d3d;--deep:#143529;--rust:#b5532e;--peach:#e9b08f;--gold:#a8841f;--coal:#191512;
+--bg:light-dark(#f8f5ef,#141210);--paper:light-dark(#fffdf9,#1d1a17);--sand:light-dark(#efe8de,#221e1a);
+--ink:light-dark(#1c1916,#f3ede4);--mute:light-dark(#6a625a,#b3a99e);--line:light-dark(#e2d9cd,#342e29);
+--serif:Newsreader,Georgia,serif;--sans:Inter,system-ui,sans-serif;--ease:cubic-bezier(.2,.7,.1,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:300;line-height:1.04;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(44px,6.6vw,92px)}
+h2{font-size:clamp(34px,4.4vw,60px)}
+h3{font-size:clamp(23px,2.2vw,28px);font-weight:400}
+h1 em,h2 em{font-style:italic;font-weight:300}
+p{margin:0}
+a{color:inherit}
+button,input{font:inherit}
+:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+.band{padding-block:clamp(72px,10vw,140px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.kick{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:22px}
+.kick::before{content:"";width:28px;height:1px;background:currentColor;opacity:.6}
+.lead{font-size:clamp(17px,1.4vw,19px);color:var(--mute);max-width:58ch;line-height:1.65}
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 64px;align-items:end}
+@media(max-width:860px){.head{grid-template-columns:minmax(0,1fr)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:50px;padding:0 26px;border-radius:999px;border:0;font-weight:500;font-size:15px;cursor:pointer;text-decoration:none;transition:background .3s,color .3s,box-shadow .3s}
+.btn .ar{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;transition:translate .35s var(--ease)}
+.btn:hover .ar{translate:4px 0}
+.btn.pri{background:var(--rust);color:#fff}.btn.pri:hover{background:#9e4626}
+.btn.sec{color:inherit;box-shadow:inset 0 0 0 1px currentColor}.btn.sec:hover{box-shadow:inset 0 0 0 1px currentColor,0 0 0 4px rgba(255,255,255,.08)}
+.bird{fill:currentColor}
+.dark{background:var(--deep);color:#f3ede4}
+.dark .lead{color:#b9cbc2}.dark .kick{color:#9fb8ad}
+
+/* reveal: content stays visible, motion only where supported */
+@supports (animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){
+  .rv{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+  @keyframes rise{from{opacity:.25;translate:0 28px}to{opacity:1;translate:0 0}}
+ }}
+
+/* progress + nav */
+#prog{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--rust);transform-origin:0 50%;scale:0 1;z-index:30}
+nav{position:fixed;top:0;left:0;right:0;z-index:20;color:#f3ede4;transition:background .4s,color .4s,box-shadow .4s}
+nav.solid{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:72px;padding-inline:max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:11px;text-decoration:none;font-family:var(--serif);font-size:23px;letter-spacing:.2em}
+.logo svg{width:38px;height:31px}
+nav.solid .logo svg{color:var(--rust)}
+nav .links{display:flex;gap:26px;margin-left:auto;font-size:14px}
+nav .links a{text-decoration:none;opacity:.75;position:relative;padding-block:6px;transition:opacity .3s}
+nav .links a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor;scale:0 1;transform-origin:0 50%;transition:scale .4s var(--ease)}
+nav .links a:hover{opacity:1}nav .links a:hover::after{scale:1 1}
+nav .btn{min-height:42px;padding:0 20px;font-size:14px}
+@media(max-width:960px){nav .links{display:none}nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;min-height:min(100svh,980px);display:grid;align-items:center;padding-top:clamp(120px,14vw,160px);background:radial-gradient(120% 90% at 80% 10%,#24594a 0%,var(--deep) 55%,#0f2a20 100%)}
+.hero .wrap{width:100%;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(40px,6vw,96px);align-items:center}
+.hero h1 em{color:var(--peach)}
+.hero .lead{margin:30px 0 38px;color:#c3d3cb}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .ghost{position:absolute;right:-12%;top:8%;width:70%;color:#fff;opacity:.035;pointer-events:none}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:56px;padding-top:24px;border-top:1px solid rgba(255,255,255,.14);font-size:14px;color:#9fb8ad;max-width:620px}
+.facts b{display:block;color:#f3ede4;font-weight:500}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.facts{grid-template-columns:minmax(0,1fr)}}
+
+/* phone */
+.stagep{perspective:1400px}
+.phone{width:min(330px,100%);margin:0 auto;aspect-ratio:9/18.6;background:#0d0b0a;border-radius:48px;padding:10px;box-shadow:0 60px 100px -40px rgba(0,0,0,.7),0 0 0 1px #3a3532,inset 0 0 0 2px #2b2725;position:relative;transform-style:preserve-3d;transition:transform .6s var(--ease)}
+.phone::before{content:"";position:absolute;top:19px;left:50%;translate:-50% 0;width:88px;height:24px;background:#0d0b0a;border-radius:20px;z-index:3}
+.screen{height:100%;border-radius:39px;background:#faf7f2;color:#1c1916;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
+.sbar{display:flex;justify-content:space-between;padding:15px 26px 6px;font-size:12px;font-weight:600}
+.shead{padding:12px 18px 10px;display:flex;align-items:center;gap:8px}
+.shead svg{width:24px;height:20px;color:var(--rust)}
+.shead b{font-family:var(--serif);font-weight:400;font-size:21px}
+.shead small{margin-left:auto;font-size:11px;color:#8a817a}
+.sbody{flex:1;overflow:hidden;padding:0 14px;display:flex;flex-direction:column;gap:10px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:#efe8de;border-radius:14px;padding:10px 12px}
+.kpi span{display:block;font-size:11px;color:#6b625b}
+.kpi b{font-family:var(--serif);font-weight:400;font-size:22px}
+.kpi.g{background:var(--green);color:#fff}.kpi.g span{color:#cfdcd5}
+.chart{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 0 0 1px #eee6dc}
+.chart span{font-size:11px;color:#6b625b}
+.bars{display:flex;align-items:flex-end;gap:5px;height:62px;margin-top:6px}
+.bars i{flex:1;background:var(--green);border-radius:3px 3px 0 0;opacity:.85;transform-origin:50% 100%;animation:grow 1s var(--ease) both}
+.bars i.hi{background:var(--rust);opacity:1}
+@keyframes grow{from{scale:1 0}}
+.alert{background:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 0 0 1px #eee6dc,0 10px 20px -14px rgba(0,0,0,.25);transition:opacity .4s,transform .4s}
+.alert .tag,.out .tag{font-size:10px;font-weight:600;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.alert .tag::before,.out .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.alert p{font-family:var(--serif);font-size:16px;line-height:1.15;margin:4px 0}
+.alert small{font-size:11px;color:#5e5650}
+.alert.fade{opacity:0;transform:translateY(6px)}
+.dots{display:flex;gap:2px;justify-content:center}
+.dots button{width:26px;height:26px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.dots button::after{content:"";width:6px;height:6px;border-radius:3px;background:#d6ccc0;transition:width .3s,background .3s}
+.dots button[aria-current=true]::after{background:var(--rust);width:18px}
+.reg{margin-top:auto;margin-bottom:12px;min-height:44px;border:0;border-radius:14px;background:var(--green);color:#fff;font-weight:500;font-size:14px;cursor:pointer;transition:background .3s}
+.reg.ok{background:var(--rust)}
+.tabbar{display:flex;justify-content:space-around;padding:10px 6px 18px;border-top:1px solid #ece4da;font-size:10px;color:#8a817a}
+.tabbar span{display:grid;justify-items:center;gap:3px}
+.tabbar span.on{color:var(--green);font-weight:600}
+.tabbar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.sample{font-size:13px;color:#9fb8ad;text-align:center;margin-top:18px}
+
+/* marquee */
+.mq{border-block:1px solid var(--line);overflow:hidden;background:var(--bg);padding-block:20px}
+.mq div{display:flex;gap:48px;width:max-content;animation:mq 42s linear infinite;font-family:var(--serif);font-size:clamp(22px,2.4vw,30px);font-weight:300;color:var(--mute)}
+.mq span{display:flex;align-items:center;gap:48px;white-space:nowrap}
+.mq span::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--rust)}
+.mq:hover div{animation-play-state:paused}
+@keyframes mq{to{translate:-50% 0}}
+
+/* problem */
+.prob .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,6vw,96px);margin-top:64px;align-items:start}
+.prob h2 em,.sol h2 em,.res h2 em,.pilot h2 em{color:var(--rust)}
+.plist{border-top:1px solid var(--line)}
+.plist div{display:grid;grid-template-columns:56px 1fr;padding:24px 0;border-bottom:1px solid var(--line);transition:padding .4s var(--ease)}
+.plist div:hover{padding-left:8px}
+.plist .n{font-family:var(--serif);font-size:28px;font-weight:300;color:var(--rust);line-height:1}
+.plist b{display:block;font-family:var(--serif);font-weight:400;font-size:23px;color:var(--ink);margin-bottom:4px;line-height:1.2}
+.plist p{color:var(--mute)}
+.after{margin-top:28px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.35;color:var(--ink)}
+.stage{position:relative;height:440px;background:var(--sand);border-radius:24px;overflow:hidden}
+.note{position:absolute;width:min(240px,60%);padding:16px 18px;border-radius:14px;background:#fff;color:#1c1916;box-shadow:0 20px 34px -22px rgba(0,0,0,.4);transition:all .8s var(--ease)}
+.note small{font-size:12px;font-weight:500;color:#8a817a;display:block;margin-bottom:6px}
+.note p{font-family:var(--serif);font-size:19px;line-height:1.2}
+.n1{left:6%;top:8%;rotate:-6deg;background:#fbf4dc}
+.n1 p{font-family:"Segoe Print","Bradley Hand",cursive;font-size:16px}
+.n2{right:6%;top:31%;rotate:4deg;background:#e4f3d8}
+.n3{left:14%;bottom:8%;rotate:-2deg;background:#f2ece6}
+.n3 p{opacity:.55;filter:blur(.6px)}
+.org .note{rotate:0deg;left:6%;right:auto;width:88%;background:#fff;box-shadow:0 0 0 1px #e8dfd4}
+.org .note p{opacity:1;filter:none;font-family:var(--serif);font-size:19px}
+.org .n1{top:7%}.org .n2{top:37%}.org .n3{top:67%;bottom:auto}
+.org .note small{color:var(--green)}
+.switch{display:flex;gap:4px;padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);width:max-content;margin:20px auto 0}
+.switch button{min-height:44px;padding:0 22px;border:0;border-radius:999px;background:none;color:var(--ink);cursor:pointer;font-weight:500;transition:background .3s,color .3s}
+.switch button[aria-pressed=true]{background:var(--green);color:#fff}
+@media(max-width:860px){.prob .grid{grid-template-columns:minmax(0,1fr)}}
+
+/* idea */
+.idea h2 em{color:var(--peach)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,auto) 72px minmax(0,1fr);align-items:center;gap:8px;margin-top:72px}
+.col{display:flex;flex-direction:column;gap:10px}
+.col h4{margin:0 0 6px;font-size:13px;font-weight:500;color:#9fb8ad}
+.src,.dec{border-radius:14px;padding:14px 18px;font-size:15px;line-height:1.3;transition:transform .4s var(--ease),background .3s}
+.src{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.src:hover{background:rgba(255,255,255,.05);transform:translateX(4px)}
+.src small{display:block;color:#8fa89d;font-size:13px;margin-top:2px}
+.dec{background:#f8f5ef;color:#1c1916;font-family:var(--serif);font-size:21px;line-height:1.1}
+.dec:hover{transform:translateX(-4px)}
+.dec small{display:block;font-family:var(--sans);font-size:13px;color:#6a625a;margin-top:5px}
+.arrow{color:var(--peach);display:grid;place-items:center}
+.arrow svg{width:72px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:4 5;animation:dash 1.4s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-18}}
+.hub{position:relative;width:clamp(180px,17vw,220px);aspect-ratio:1;border-radius:50%;background:var(--rust);display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:20px}
+.hub::before,.hub::after{content:"";position:absolute;inset:-16px;border-radius:50%;border:1px solid rgba(233,176,143,.35);animation:ring 3.2s var(--ease) infinite}
+.hub::after{animation-delay:1.6s}
+@keyframes ring{from{scale:.9;opacity:1}to{scale:1.25;opacity:0}}
+.hub svg{width:58px;height:48px;color:#fff}
+.hub b{font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:.18em;line-height:1}
+.hub small{font-size:13px;color:#fde9de;max-width:14ch}
+.gains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:80px;border-top:1px solid rgba(255,255,255,.14);padding-top:36px}
+.gains b{display:block;font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.15;margin-bottom:8px}
+.gains p{color:#b9cbc2;font-size:15px}
+@media(max-width:900px){.flow{grid-template-columns:minmax(0,1fr)}.arrow{rotate:90deg;height:56px}.hub{margin:18px auto}.gains{grid-template-columns:minmax(0,1fr);gap:24px}}
+
+/* tour */
+.sol{background:var(--sand)}
+.tour{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,5vw,80px);margin-top:72px;align-items:start}
+.mods{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.mod{position:relative;display:grid;grid-template-columns:40px 1fr;gap:16px;align-items:start;text-align:left;width:100%;padding:18px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.mod::before{content:"";position:absolute;left:0;top:-1px;height:1px;width:100%;background:var(--rust);scale:0 1;transform-origin:0 50%;transition:scale .6s var(--ease)}
+.mod[aria-selected=true]::before{scale:1 1}
+.mod svg{width:40px;height:40px;padding:9px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);stroke:var(--mute);fill:none;stroke-width:1.6;transition:all .3s}
+.mod b{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.2;display:block;padding-top:4px;transition:color .3s}
+.mod span{display:block;color:var(--mute);font-size:15px;max-height:0;opacity:0;overflow:hidden;transition:max-height .5s var(--ease),opacity .4s,margin .4s}
+.mod:hover b{color:var(--rust)}
+.mod[aria-selected=true] svg{background:var(--green);stroke:#fff;box-shadow:none}
+.mod[aria-selected=true] span{max-height:160px;opacity:1;margin-top:6px}
+.view{position:sticky;top:104px;background:var(--deep);border-radius:24px;padding:clamp(18px,3vw,36px);color:#fff}
+.win{background:#faf7f2;color:#1c1916;border-radius:16px;overflow:hidden;box-shadow:0 40px 70px -40px rgba(0,0,0,.7);animation:swap .5s var(--ease)}
+@keyframes swap{from{opacity:0;translate:0 10px}}
+.win .top{display:flex;align-items:center;gap:7px;padding:13px 16px;border-bottom:1px solid #ece4da}
+.win .top i{width:9px;height:9px;border-radius:50%;background:#e0d6cb}
+.win .top b{margin-left:10px;font-family:var(--serif);font-weight:400;font-size:19px}
+.win .desc{padding:14px 18px 4px;font-size:14px;color:#5e5650}
+.rows{padding:10px 14px 16px;display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:center;background:#fff;border-radius:11px;padding:11px 14px;font-size:14px;box-shadow:0 0 0 1px #efe8de}
+.row small{grid-column:1;color:#8a817a;font-size:13px}
+.row .v{grid-row:1/3;grid-column:2;font-weight:600;text-align:right}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#e8f0ec;color:var(--green)}
+.pill.w{background:#fbeee2;color:var(--rust)}.pill.y{background:#f7efd6;color:#8a6a12}
+.meter{height:5px;border-radius:3px;background:#eee6dc;grid-column:1/-1;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green);border-radius:3px}
+.meter i.low{background:var(--rust)}
+.canvas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 14px 16px}
+.canvas div{background:#fff;border-radius:10px;padding:10px;font-size:12px;min-height:74px;box-shadow:0 0 0 1px #efe8de}
+.canvas b{display:block;font-size:12px;color:var(--rust);margin-bottom:3px}
+.canvas .wide{grid-column:span 3}
+.view .cap{margin-top:16px;font-size:13px;color:#9fb8ad}
+@media(max-width:860px){.tour{grid-template-columns:minmax(0,1fr)}.view{position:static}}
+
+/* simulator */
+.sim{background:var(--coal);color:#f3ede4}
+.sim h2 em{color:var(--peach)}
+.sim .lead{color:#b8ada2}.sim .kick{color:#a89d92}
+.simgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:72px}
+.card{border-radius:24px;padding:clamp(22px,3vw,36px);box-shadow:inset 0 0 0 1px #352e29;background:linear-gradient(180deg,#221d19,#1c1814)}
+.card h3{margin-bottom:6px}
+.card>p{color:#b8ada2;font-size:15px;margin-bottom:22px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #352e29}
+.field label{font-size:15px;color:#ddd3c8}
+.field input{width:100%;min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid #433a33;background:#15120f;color:#fff;text-align:right;transition:border-color .3s}
+.field input:hover,.field input:focus{border-color:#7a6a5e}
+.field.price label{font-weight:600;color:#fff}
+.field.price input{border-color:var(--peach)}
+.split{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:28px 0 12px;background:#352e29}
+.split i{display:block;height:100%;transition:width .6s var(--ease)}
+.split .c{background:var(--rust)}.split .s{background:#4f9a7d}
+.legend{display:flex;justify-content:space-between;font-size:14px;color:#b8ada2;gap:12px;flex-wrap:wrap}
+.legend b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.1}
+.legend span:last-child{text-align:right}
+.out{margin-top:22px;background:#f8f5ef;color:#1c1916;border-radius:16px;padding:18px 20px}
+.out p{font-family:var(--serif);font-size:22px;line-height:1.15;margin:6px 0}
+.out small{font-size:14px;color:#5e5650}
+.stock{display:flex;flex-direction:column;gap:16px}
+.sk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.sk label{font-size:15px;color:#ddd3c8}
+.sk output{font-weight:600;font-variant-numeric:tabular-nums}
+.sk input{grid-column:1/-1;width:100%;accent-color:var(--peach);height:28px}
+.sk .min{grid-column:1/-1;font-size:13px;color:#8f857b;margin-top:-6px}
+.sk.low output{color:var(--peach)}
+.list{margin-top:22px;background:#f8f5ef;color:#1c1916;border-radius:16px;padding:18px 20px}
+.list pre{margin:8px 0 14px;font:15px/1.6 var(--sans);white-space:pre-wrap}
+.list .btn{min-height:44px;background:var(--green);color:#fff}
+.simnote{margin-top:28px;font-size:14px;color:#8f857b}
+@media(max-width:860px){.simgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* research */
+.res{position:relative;overflow:hidden}
+.res .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(40px,6vw,96px);align-items:end}
+.res .lead{margin-top:26px}
+.res blockquote{margin:0;font-family:var(--serif);font-weight:300;font-style:italic;font-size:clamp(28px,3.2vw,44px);line-height:1.12;color:var(--green);border-left:1px solid var(--rust);padding-left:28px}
+:root[data-theme=dark] .res blockquote{color:var(--peach)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .res blockquote{color:var(--peach)}}
+.res .ghost{position:absolute;right:-8%;bottom:-14%;width:48%;color:var(--rust);opacity:.05}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:88px;border-top:1px solid var(--line);position:relative}
+.rules div{padding:28px 28px 8px 0}
+.rules div+div{padding-left:28px;border-left:1px solid var(--line)}
+.rules b{display:block;font-family:var(--serif);font-weight:400;font-size:23px;line-height:1.15;margin-bottom:8px}
+.rules p{font-size:15px;color:var(--mute)}
+@media(max-width:960px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.rules div:nth-child(3){padding-left:0;border-left:0}.res .grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.rules{grid-template-columns:minmax(0,1fr)}.rules div{padding-left:0!important;border-left:0!important;border-bottom:1px solid var(--line);padding-bottom:24px}}
+
+/* pilot */
+.pilot{background:var(--sand)}
+.pilot .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,6vw,96px);align-items:start}
+.perks{margin:36px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.perks li{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--line)}
+.perks svg{flex:none;width:22px;height:22px;stroke:var(--rust);fill:none;stroke-width:1.8;margin-top:2px}
+.pilot .alt{margin-top:28px;color:var(--mute)}.pilot .alt a{color:var(--rust);font-weight:500}
+form{background:var(--deep);color:#fff;border-radius:24px;padding:clamp(22px,3vw,40px);display:grid;gap:16px;box-shadow:0 40px 80px -50px rgba(0,0,0,.6)}
+form label{font-size:13px;font-weight:500;color:#b9cbc2;display:grid;gap:7px}
+form input{min-height:50px;font-size:16px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;transition:border-color .3s,background .3s}
+form input::placeholder{color:#7f988d}
+form input:focus{border-color:var(--peach);background:rgba(255,255,255,.1);outline:none}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+legend{font-size:13px;font-weight:500;color:#b9cbc2;margin-bottom:8px;padding:0}
+.chip input{position:absolute;opacity:0}
+.chip span{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);cursor:pointer;font-weight:500;color:#fff;font-size:15px;transition:all .3s}
+.chip input:checked+span{background:#f8f5ef;color:#1c1916;box-shadow:none}
+.chip input:focus-visible+span{outline:2px solid var(--peach);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
+form .btn{margin-top:6px}
+.done{display:none;background:#f8f5ef;color:#1c1916;border-radius:16px;padding:18px;animation:swap .5s var(--ease)}
+.done pre{flex-basis:100%;margin:4px 0;font:15px/1.55 var(--sans);white-space:pre-wrap}
+.done.on{display:block}
+.dbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.done .btn{min-height:44px}
+.done .btn.ig{background:var(--green);color:#fff}
+#copymsg{background:none;color:#1c1916;box-shadow:inset 0 0 0 1px #c9bdb0}
+.err{color:var(--peach);font-size:14px;min-height:1em}
+@media(max-width:860px){.pilot .grid{grid-template-columns:minmax(0,1fr)}}
+
+footer{background:var(--coal);color:#a89d92;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center;justify-content:space-between}
+footer .logo{color:#f3ede4}footer .logo svg{color:var(--rust)}
+footer a.ig{color:#f3ede4;font-weight:500}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="prog" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="b" viewBox="0 0 272 222">
+    <path d="M0 0L166 57L118 73L40 55L19 30Z"/>
+    <path d="M152 40L219 17L271 39L246 46L196 46Z"/>
+    <path d="M17 64L114 76L150 72L88 95L64 105L46 92Z"/>
+    <path d="M85 117L246 46L102 125Z"/>
+    <path d="M42 221L84 150L241 64L228 92L212 114L192 134L170 150L149 162L127 185L164 132Z"/>
+  </symbol>
+  <symbol id="ar" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></symbol>
+</svg>
+
+<nav id="nav" aria-label="Principal">
+  <div class="wrap">
+    <a class="logo" href="#topo" aria-label="BIRDZ, início"><svg class="bird"><use href="#b"/></svg>BIRDZ</a>
+    <div class="links">
+      <a href="#problema">O problema</a><a href="#ideia">A ideia</a><a href="#app">O app</a><a href="#teste">Teste agora</a><a href="#pesquisa">A pesquisa</a><a href="https://www.instagram.com/birdz.erp/" target="_blank" rel="noopener">@birdz.erp</a>
+    </div>
+    <a class="btn pri" href="#piloto">Quero ser piloto</a>
+  </div>
+</nav>
+
+<header class="hero dark band" id="topo">
+  <svg class="ghost bird" aria-hidden="true"><use href="#b"/></svg>
+  <div class="wrap">
+    <div>
+      <h1>Que tal conhecer melhor <em>o seu restaurante?</em></h1>
+      <p class="lead">Dados bem organizados para decidir melhor hoje e manter o seu negócio vivo e faturando bem no futuro. Sem parar o dia para preencher planilha: você registra em poucos toques e a BIRDZ junta tudo em um só lugar e avisa o que fazer.</p>
+      <div class="ctas">
+        <a class="btn pri" href="#piloto">Quero ser restaurante piloto<svg class="ar"><use href="#ar"/></svg></a>
+        <a class="btn sec" href="#teste">Testar um alerta</a>
+      </div>
+      <div class="facts">
+        <span><b>Vendas, cardápio, estoque, clientes e dinheiro</b> em um só lugar</span>
+        <span><b>Sebrae Spark</b> 1 de 20 startups selecionadas</span>
+      </div>
+    </div>
+    <div class="stagep">
+      <div class="phone" id="phone" aria-label="Celular mostrando a tela inicial do app BIRDZ">
+        <div class="screen">
+          <div class="sbar"><span>9:41</span><span>●●● 5G</span></div>
+          <div class="shead"><svg class="bird"><use href="#b"/></svg><b>Início</b><small>Últimos 7 dias</small></div>
+          <div class="sbody">
+            <div class="kpis">
+              <div class="kpi g"><span>Vendas no período</span><b>R$ 8.420</b></div>
+              <div class="kpi"><span>Ticket médio</span><b>R$ 38,60</b></div>
+            </div>
+            <div class="chart"><span>Vendas por dia</span><div class="bars" id="bars"></div></div>
+            <div class="alert" id="alert" aria-live="polite"></div>
+            <div class="dots" id="dots"></div>
+            <button class="reg" type="button" id="reg">+ Registrar venda</button>
+          </div>
+          <div class="tabbar" aria-hidden="true">
+            <span class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/></svg>Início</span>
+            <span><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Vendas</span>
+            <span><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Estoque</span>
+            <span><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/></svg>Entenda</span>
+          </div>
+        </div>
+      </div>
+      <p class="sample">Tela ilustrativa com dados de exemplo</p>
+    </div>
+  </div>
+</header>
+
+<div class="mq" aria-hidden="true"><div id="mq"></div></div>
+
+<section class="prob band" id="problema">
+  <div class="wrap">
+    <div class="head rv">
+      <div>
+        <div class="kick">O problema</div>
+        <h2>Vender bem não é o mesmo que <em>conhecer o seu negócio.</em></h2>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="rv">
+        <div class="plist">
+          <div><span class="n">1</span><p><b>Informação espalhada</b>Vendas no caderno, compras no WhatsApp, estoque de cabeça. Nada conversa entre si.</p></div>
+          <div><span class="n">2</span><p><b>Estoque no escuro</b>O insumo acaba na hora do pico, ou sobra e estraga.</p></div>
+          <div><span class="n">3</span><p><b>Decisões no feeling</b>Sem números organizados, fica difícil saber o que mais vende, quem compra e o que comprar.</p></div>
+        </div>
+        <p class="after">E os sistemas que existem costumam ser caros, complicados ou feitos para empresas grandes.</p>
+      </div>
+      <div class="rv">
+        <div class="stage" id="stage">
+          <div class="note n1"><small id="l1">Caderno de vendas</small><p id="t1">12 x-bacon, 8 smash, 3 porção… e o pix da mesa 4?</p></div>
+          <div class="note n2"><small id="l2">WhatsApp do fornecedor</small><p id="t2">“Manda 10kg de carne e 6 pacotes de pão amanhã”</p></div>
+          <div class="note n3"><small id="l3">De cabeça</small><p id="t3">Acho que ainda tem queijo… será?</p></div>
+        </div>
+        <div class="switch" role="group" aria-label="Comparar">
+          <button type="button" id="sw0" aria-pressed="true">Sem BIRDZ</button>
+          <button type="button" id="sw1" aria-pressed="false">Com BIRDZ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="idea dark band" id="ideia">
+  <div class="wrap">
+    <div class="head rv">
+      <div>
+        <div class="kick">A ideia</div>
+        <h2>Você não tem tempo para planilha. <em>A BIRDZ junta tudo por você.</em></h2>
+      </div>
+      <p class="lead">O dono de restaurante passa o dia no balcão, na chapa e falando com fornecedor. Não sobra tempo para anotar informação em vários lugares. A BIRDZ facilita esse registro e centraliza vendas, compras, estoque e dinheiro em um só lugar, para que cada decisão seja tomada com números, e não no feeling.</p>
+    </div>
+    <div class="flow rv">
+      <div class="col">
+        <h4>O que acontece no seu dia</h4>
+        <div class="src">Vendas do balcão e do delivery<small>antes no caderno</small></div>
+        <div class="src">Compras com o fornecedor<small>antes no WhatsApp</small></div>
+        <div class="src">O que tem na despensa<small>antes de cabeça</small></div>
+        <div class="src">Contas a pagar e a receber<small>antes em papéis soltos</small></div>
+      </div>
+      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 72 24"><path d="M2 12h64M58 5l8 7-8 7"/></svg></div>
+      <div class="hub"><svg class="bird"><use href="#b"/></svg><b>BIRDZ</b><small>tudo em um só lugar</small></div>
+      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 72 24"><path d="M2 12h64M58 5l8 7-8 7"/></svg></div>
+      <div class="col">
+        <h4>O que você ganha</h4>
+        <div class="dec">Qual prato ajustar<small>quando o custo passa do preço</small></div>
+        <div class="dec">O que comprar e quando<small>lista pronta antes de faltar</small></div>
+        <div class="dec">O que vende e quem volta<small>para decidir promoção e cardápio</small></div>
+      </div>
+    </div>
+    <div class="gains rv">
+      <div><b>Registro em poucos toques</b><p>Poucos campos, direto ao ponto. Sem planilha, sem digitar a mesma coisa duas vezes.</p></div>
+      <div><b>A BIRDZ cruza os dados</b><p>Cada venda dá baixa no estoque e entra nos indicadores, sem trabalho extra.</p></div>
+      <div><b>Orientação, não relatório</b><p>Alertas que dizem o que está acontecendo e qual é o próximo passo.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sol band" id="app">
+  <div class="wrap">
+    <div class="head rv">
+      <div>
+        <div class="kick">A solução</div>
+        <h2>Registros do dia a dia viram <em>decisões claras.</em></h2>
+      </div>
+      <p class="lead">Poucos campos, direto ao ponto. Toque em cada área para ver como ela funciona no app.</p>
+    </div>
+    <div class="tour">
+      <div class="mods" role="tablist" aria-label="Áreas do app" id="mods"></div>
+      <div class="view" role="tabpanel" id="view" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sim band" id="teste">
+  <div class="wrap">
+    <div class="head rv">
+      <div>
+        <div class="kick">O diferencial</div>
+        <h2>Em vez de relatórios difíceis, <em>alertas que dizem o que fazer.</em></h2>
+      </div>
+      <p class="lead">Teste você mesmo. Mude os números do seu hambúrguer e do seu estoque e veja o alerta que a BIRDZ mostraria.</p>
+    </div>
+    <div class="simgrid">
+      <div class="card rv">
+        <h3>Ficha técnica do X-Bacon</h3>
+        <p>Quanto sobra de cada venda depois dos custos cadastrados.</p>
+        <div id="ficha"></div>
+        <div class="split" aria-hidden="true"><i class="c" id="sc"></i><i class="s" id="ss"></i></div>
+        <div class="legend"><span>Custo <b id="lc"></b></span><span>Sobra por venda <b id="ls"></b></span></div>
+        <div class="out" id="fout" aria-live="polite"></div>
+      </div>
+      <div class="card rv">
+        <h3>Despensa de hoje</h3>
+        <p>Arraste para mudar a quantidade. Abaixo do mínimo, entra na lista de compras.</p>
+        <div class="stock" id="stock"></div>
+        <div class="list" aria-live="polite">
+          <div class="out" id="sout" style="margin:0 0 12px;padding:0;background:none"></div>
+          <pre id="slist"></pre>
+          <button class="btn" type="button" id="copy">Copiar lista para o WhatsApp</button>
+        </div>
+      </div>
+    </div>
+    <p class="simnote">Vendas, clientes, compras e estoque em um só lugar, com regras transparentes. Valores de exemplo.</p>
+  </div>
+</section>
+
+<section class="res band" id="pesquisa">
+  <svg class="ghost bird" aria-hidden="true"><use href="#b"/></svg>
+  <div class="wrap">
+    <div class="grid">
+      <div class="rv">
+        <div class="kick">De onde viemos</div>
+        <h2>A BIRDZ nasceu de uma pesquisa, <em>não de um palpite.</em></h2>
+        <p class="lead">No nosso relatório técnico <b>DataInsight MPEs</b>, estudamos restaurantes do ABC Paulista e como os pequenos negócios usam (ou deixam de usar) os próprios dados para decidir.</p>
+      </div>
+      <div class="rv">
+        <div class="kick">O que aprendemos</div>
+        <blockquote>O dono não precisa de mais relatórios. Precisa de orientação.</blockquote>
+      </div>
+    </div>
+    <div class="rules rv" id="rules"></div>
+  </div>
+</section>
+
+<section class="pilot band" id="piloto">
+  <div class="wrap grid">
+    <div class="rv">
+      <div class="kick">Restaurantes piloto</div>
+      <h2>Conheça seu restaurante <em>pelos dados.</em></h2>
+      <p class="lead" style="margin-top:24px">Estamos buscando hamburguerias, lanchonetes e deliveries para serem nossos primeiros restaurantes piloto.</p>
+      <ul class="perks">
+        <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Acompanhamento de perto da equipe na configuração do cardápio e da despensa.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Sua rotina ajuda a decidir as próximas funções do app.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>Seus registros são seus: só você acessa.</span></li>
+      </ul>
+      <p class="alt">Prefere conversar antes? Chame a gente no Instagram: <a href="https://www.instagram.com/birdz.erp/" target="_blank" rel="noopener">@birdz.erp</a></p>
+    </div>
+    <form id="form" class="rv" novalidate>
+      <fieldset>
+        <legend>Seu negócio é</legend>
+        <label class="chip"><input type="radio" name="tipo" value="Hamburgueria" checked><span>Hamburgueria</span></label>
+        <label class="chip"><input type="radio" name="tipo" value="Lanchonete"><span>Lanchonete</span></label>
+        <label class="chip"><input type="radio" name="tipo" value="Delivery"><span>Delivery</span></label>
+        <label class="chip"><input type="radio" name="tipo" value="Outro"><span>Outro</span></label>
+      </fieldset>
+      <div class="two">
+        <label>Seu nome<input id="f-nome" autocomplete="name" required></label>
+        <label>Nome do restaurante<input id="f-rest" required></label>
+      </div>
+      <div class="two">
+        <label>Cidade<input id="f-cid" autocomplete="address-level2" placeholder="São Bernardo do Campo"></label>
+        <label>WhatsApp<input id="f-zap" type="tel" autocomplete="tel" inputmode="tel" placeholder="(11) 90000-0000"></label>
+      </div>
+      <p class="err" id="err"></p>
+      <button class="btn pri" type="submit">Quero participar<svg class="ar"><use href="#ar"/></svg></button>
+      <div class="done" id="done" aria-live="polite">
+        <b id="donet">Sua mensagem está pronta.</b> Abra a conversa com <b>@birdz.erp</b> no Instagram, cole a mensagem e envie.
+        <div class="dbtns"><a class="btn ig" href="https://ig.me/m/birdz.erp" target="_blank" rel="noopener">Abrir conversa no Instagram<svg class="ar"><use href="#ar"/></svg></a>
+        <pre id="msg"></pre>
+        <button class="btn" type="button" id="copymsg">Copiar mensagem</button></div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:44px">
+  <div class="wrap">
+    <a class="logo" href="#topo"><svg class="bird"><use href="#b"/></svg>BIRDZ</a>
+    <span>Gestão inteligente para restaurantes · São Bernardo do Campo, SP</span>
+    <span>Siga e acompanhe o voo: <a class="ig" href="https://www.instagram.com/birdz.erp/" target="_blank" rel="noopener">@birdz.erp</a></span>
+  </div>
+</footer>
+
+<script>
+{
+
+const $=s=>document.querySelector(s);
+const brl=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* hero phone */
+$('#bars').innerHTML=[52,64,48,70,88,100,76].map((h,i)=>`<i style="height:${h}%;animation-delay:${i*70}ms" class="${i==5?'hi':''}" title="${['seg','ter','qua','qui','sex','sáb','dom'][i]}"></i>`).join('');
+const alerts=[
+ {c:'var(--rust)',t:'Cardápio',p:'Este prato custa mais do que você cobra.',a:'Revise a ficha técnica ou ajuste o preço.'},
+ {c:'var(--green)',t:'Vendas',p:'Este produto vende pouco e ocupa estoque.',a:'Crie uma promoção ou repense o cardápio.'},
+ {c:'#a8841f',t:'Estoque',p:'Três itens estão acabando.',a:'Envie a lista de compras pronta no WhatsApp.'},
+ {c:'var(--rust)',t:'Dinheiro',p:'Conta perto do vencimento.',a:'Confira em Dinheiro se as contas previstas já foram pagas.'}];
+let ai=0,timer;
+const dots=$('#dots');
+dots.innerHTML=alerts.map((a,i)=>`<button type="button" aria-label="Alerta ${i+1}: ${a.t}"></button>`).join('');
+function showAlert(i){
+  ai=(i+alerts.length)%alerts.length;const a=alerts[ai],el=$('#alert');
+  el.classList.add("fade");
+  setTimeout(()=>{el.innerHTML=`<div class="tag" style="color:${a.c}">${a.t.toUpperCase()}</div><p>${a.p}</p><small><b>O que fazer:</b> ${a.a}</small>`;el.classList.remove("fade")},reduce?0:250);
+  [...dots.children].forEach((d,j)=>d.setAttribute('aria-current',j==ai));
+}
+dots.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;showAlert([...dots.children].indexOf(b));clearInterval(timer)});
+showAlert(0);
+if(!reduce)timer=setInterval(()=>showAlert(ai+1),4200);
+
+let regN=0;$('#reg').onclick=e=>{const b=e.currentTarget;regN++;b.classList.add('ok');b.textContent='Venda registrada ✓ X-Bacon · R$ 32,00';setTimeout(()=>{b.classList.remove('ok');b.textContent='+ Registrar venda'},1800)};
+/* problem toggle */
+const before=[['Caderno de vendas','12 x-bacon, 8 smash, 3 porção… e o pix da mesa 4?'],['WhatsApp do fornecedor','“Manda 10kg de carne e 6 pacotes de pão amanhã”'],['De cabeça','Acho que ainda tem queijo… será?']];
+const after=[['Vendas · hoje','23 vendas · R$ 892,40 · 2 pagamentos a receber'],['Compras · lançada','Carne e pão: R$ 486,00 · entrada no estoque feita'],['Estoque · alerta','Queijo cheddar: 0,6 kg, abaixo do mínimo de 2 kg']];
+function setOrg(on){
+  $('#stage').classList.toggle('org',on);
+  $('#sw0').setAttribute('aria-pressed',!on);$('#sw1').setAttribute('aria-pressed',on);
+  (on?after:before).forEach(([l,t],i)=>{$('#l'+(i+1)).textContent=l;$('#t'+(i+1)).textContent=t});
+}
+$('#sw0').onclick=()=>setOrg(false);$('#sw1').onclick=()=>setOrg(true);
+
+/* app tour */
+const ic={
+ inicio:'<path d="M3 11l9-7 9 7v9H3z"/>',
+ vendas:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+ cardapio:'<path d="M5 3v8a3 3 0 006 0V3M8 3v18M16 21V3c3 2 4 6 3 10h-3"/>',
+ estoque:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
+ clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 010 7M18 14c2 .8 3 3 3 6"/>',
+ dinheiro:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+ entenda:'<path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/>',
+ modelo:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M3 12h18"/>'};
+const row=(n,s,v,p)=>`<div class="row"><span>${n}</span><small>${s}</small><span class="v">${v}</span></div>`;
+const mods=[
+ {k:'vendas',n:'Vendas',d:'Registro em poucos toques e visão clara do que mais vende. Forma de pagamento, desconto e canal ficam anotados.',
+  w:'Registre o que você vendeu e acompanhe o histórico. Venda registrada não é o mesmo que dinheiro recebido.',
+  r:row('2× X-Bacon, 1× Batata','Pix · Balcão · 12:42','R$ 74,00')+row('1× Prato feito, 1× Suco','Cartão de crédito · a receber','R$ 32,00')+row('3× Smash duplo','Delivery · 13:05','R$ 96,90')+'<div class="row"><span>Mais vendido da semana</span><small>X-Bacon · 64 unidades</small><span class="v"><span class="pill">+12%</span></span></div>'},
+ {k:'cardapio',n:'Cardápio e ficha técnica',d:'O que você vende, por quanto e quanto custa. A ficha técnica mostra quanto sobra de cada venda.',
+  w:'O valor exibido é o que sobra após os custos cadastrados, não o lucro líquido.',
+  r:row('X-Bacon','Pão, carne, queijo e molho da casa','sobra R$ 14,10')+row('Porção de fritas','Batata frita crocante para dividir','sobra R$ 15,30')+'<div class="row"><span>Smash duplo</span><small>Custo maior que o preço</small><span class="v"><span class="pill w">Revisar</span></span></div>'+row('Fatia de bolo','Fatia caseira do dia','sobra R$ 6,80')},
+ {k:'estoque',n:'Estoque e compras',d:'Baixa automática a cada venda, alerta de item acabando e lista de compras pronta para mandar ao fornecedor.',
+  w:'Saiba o que você tem, o que está acabando e o que precisa comprar.',
+  r:[['Pão brioche',42,30,'un'],['Carne 150g',18,25,'un'],['Queijo cheddar',0.6,2,'kg'],['Batata congelada',9,5,'kg']].map(([n,q,m,u])=>{const pc=Math.min(100,q/(m*2)*100),low=q<m;return `<div class="row"><span>${n}</span><span class="v">${q.toLocaleString('pt-BR')} ${u} ${low?'<span class="pill w">Comprar</span>':''}</span><div class="meter"><i class="${low?'low':''}" style="width:${pc}%"></i></div></div>`}).join('')},
+ {k:'clientes',n:'Clientes',d:'Quem são seus clientes e com que frequência eles voltam. O cadastro é opcional: nenhuma venda exige cliente.',
+  w:'Ao guardar o nome de quem compra sempre, você vê o histórico de compras dessa pessoa.',
+  r:row('Mariana S.','Última compra há 2 dias · 9 pedidos','R$ 412')+row('João P.','Última compra há 6 dias · 5 pedidos','R$ 228')+'<div class="row"><span>Carla M.</span><small>Sumiu há 31 dias · costumava vir toda semana</small><span class="v"><span class="pill y">Chamar</span></span></div>'},
+ {k:'dinheiro',n:'Dinheiro',d:'O que entrou, o que saiu e o que ainda vai acontecer: contas a pagar, vencimentos e vendas a receber.',
+  w:'Saldo das movimentações não é lucro nem saldo do banco.',
+  r:row('Dinheiro que entrou','Mês atual','R$ 21.380')+row('Dinheiro que saiu','Compra de carne e queijo, aluguel, DAS…','R$ 16.940')+'<div class="row"><span>Conta de energia</span><small>Vence em 2 dias</small><span class="v"><span class="pill w">A pagar</span></span></div>'+row('Taxas do delivery','Prevista para dia 20','R$ 640')},
+ {k:'entenda',n:'Entenda seu negócio',d:'Indicadores e alertas que mostram o próximo passo, calculados a partir dos seus registros.',
+  w:'Observações calculadas a partir dos seus registros. Sem números inventados e sem promessas de resultado.',
+  r:row('Ticket médio','Últimos 30 dias','R$ 38,60')+'<div class="row"><span>Saiu mais dinheiro do que entrou</span><small>Confira em Cardápio quais itens mais venderam e se o custo continua o mesmo.</small><span class="v"><span class="pill w">Atenção</span></span></div><div class="row"><span>Suas vendas estão estáveis</span><small>Em relação ao período anterior</small><span class="v"><span class="pill">Estável</span></span></div>'},
+ {k:'modelo',n:'Meu modelo de negócio',d:'Um jeito simples de organizar o que você já sabe sobre o próprio negócio. Não é preciso preencher tudo.',
+  w:'Proposta de valor, canais, clientes, custos e receitas em um quadro só.',
+  canvas:true}];
+const canvas=`<div class="canvas"><div><b>Parceiros</b>Açougue do bairro, padaria</div><div><b>Proposta de valor</b>Smash artesanal em 20 min</div><div><b>Canais</b>Balcão, iFood, WhatsApp</div><div><b>Recursos</b>Chapa, 2 atendentes</div><div><b>Relacionamento</b>Cartão fidelidade</div><div><b>Clientes</b>Estudantes e escritórios</div><div class="wide"><b>Custos e receitas</b>Insumos 34% · Aluguel · Taxas do delivery · Vendas no balcão e no app</div></div>`;
+const modsEl=$('#mods');
+modsEl.innerHTML=mods.map((m,i)=>`<button class="mod" role="tab" id="tab-${m.k}" aria-controls="view" aria-selected="${i==0}"><svg viewBox="0 0 24 24">${ic[m.k]}</svg><div><b>${m.n}</b><span>${m.d}</span></div></button>`).join('');
+function showMod(i){
+  const m=mods[i];
+  [...modsEl.children].forEach((b,j)=>b.setAttribute('aria-selected',j==i));
+  $('#view').innerHTML=`<div class="win"><div class="top"><i></i><i></i><i></i><b>${m.n}</b></div><p class="desc">${m.w}</p>${m.canvas?canvas:`<div class="rows">${m.r}</div>`}</div><p class="cap">Tela do app com dados de exemplo</p>`;
+}
+modsEl.addEventListener('click',e=>{const b=e.target.closest('.mod');if(b)showMod([...modsEl.children].indexOf(b))});
+modsEl.addEventListener('keydown',e=>{const k=[...modsEl.children],c=k.indexOf(document.activeElement);if(c<0)return;let n=e.key=='ArrowDown'?c+1:e.key=='ArrowUp'?c-1:-1;if(n<0||n>=k.length)return;e.preventDefault();k[n].focus();showMod(n)});
+showMod(0);
+
+/* ficha simulator */
+const ing=[['f-pao','Pão brioche',2.4],['f-carne','Carne 150g',7.9],['f-queijo','Queijo e bacon',4.2],['f-molho','Molho e salada',1.3],['f-emb','Embalagem',1.6]];
+$('#ficha').innerHTML=ing.map(([id,n,v])=>`<div class="field"><label for="${id}">${n}</label><input id="${id}" type="number" inputmode="decimal" min="0" step="0.1" value="${v}"></div>`).join('')+`<div class="field price"><label for="f-preco">Preço de venda</label><input id="f-preco" type="number" inputmode="decimal" min="0" step="0.5" value="32"></div>`;
+const num=id=>Math.max(0,parseFloat(String($('#'+id).value).replace(',','.'))||0);
+function ficha(){
+  const cost=ing.reduce((s,[id])=>s+num(id),0),price=num('f-preco'),left=price-cost,tot=Math.max(price,cost)||1;
+  $('#sc').style.width=Math.min(100,cost/tot*100)+'%';$('#ss').style.width=Math.max(0,left/tot*100)+'%';
+  $('#lc').textContent=brl(cost);$('#ls').textContent=brl(left);
+  const pct=price?left/price:0;let o;
+  if(left<0)o=['var(--rust)','CARDÁPIO','Este prato custa mais do que você cobra.','Revise a ficha técnica ou ajuste o preço.'];
+  else if(pct<.35)o=['#a8841f','CARDÁPIO','Sobra pouco de cada venda deste prato.','Confira se o custo dos insumos subiu ou se o preço precisa de ajuste.'];
+  else o=['var(--green)','CARDÁPIO','Este prato está saudável.','Continue registrando para acompanhar se o custo muda nas próximas semanas.'];
+  $('#fout').innerHTML=`<div class="tag" style="color:${o[0]}">${o[1]}</div><p>${o[2]}</p><small><b>O que fazer:</b> ${o[3]} Sobram ${Math.round(pct*100)}% do preço.</small>`;
+}
+$('#ficha').addEventListener('input',ficha);ficha();
+
+/* stock simulator */
+const st=[{n:'Pão brioche',u:'un',q:42,m:30,max:80,buy:60},{n:'Carne 150g',u:'un',q:18,m:25,max:60,buy:50},{n:'Queijo cheddar',u:'kg',q:1,m:2,max:6,buy:4},{n:'Bacon',u:'kg',q:1.5,m:1,max:5,buy:3}];
+$('#stock').innerHTML=st.map((s,i)=>`<div class="sk" id="sk${i}"><label for="r${i}">${s.n}</label><output for="r${i}" id="o${i}"></output><input type="range" id="r${i}" min="0" max="${s.max}" step="${s.u=='kg'?0.5:1}" value="${s.q}"><span class="min">Mínimo: ${s.m} ${s.u}</span></div>`).join('');
+function stock(){
+  const low=[];
+  st.forEach((s,i)=>{s.q=+$('#r'+i).value;$('#o'+i).textContent=s.q.toLocaleString('pt-BR')+' '+s.u;const l=s.q<s.m;$('#sk'+i).classList.toggle('low',l);if(l)low.push(s)});
+  const w=['Nenhum','Um','Dois','Três','Quatro'][low.length];
+  $('#sout').innerHTML=low.length?`<div class="tag" style="color:#a8841f">ESTOQUE</div><p>${w} ${low.length>1?'itens estão acabando.':'item está acabando.'}</p><small><b>O que fazer:</b> envie a lista de compras pronta no WhatsApp.</small>`:`<div class="tag" style="color:var(--green)">ESTOQUE</div><p>Nenhum item abaixo do mínimo definido.</p>`;
+  $('#slist').textContent=low.length?'Lista de compras\n'+low.map(s=>`• ${s.n}: ${(s.buy-s.q).toLocaleString('pt-BR')} ${s.u}`).join('\n'):'Lista de compras vazia.';
+  $('#copy').disabled=!low.length;$('#copy').style.opacity=low.length?1:.5;
+}
+$('#stock').addEventListener('input',stock);stock();
+async function copy(btn,text,label){try{await navigator.clipboard.writeText(text);btn.textContent='Copiado!'}catch(e){btn.textContent='Selecione e copie o texto acima'}setTimeout(()=>btn.textContent=label,2200)}
+$('#copy').onclick=e=>copy(e.currentTarget,$('#slist').textContent,'Copiar lista para o WhatsApp');
+
+/* rules */
+$('#rules').innerHTML=[['Sem números inventados','Tudo é calculado a partir dos seus registros, sem promessas de resultado.'],['Venda não é dinheiro no bolso','Venda registrada e dinheiro recebido aparecem separados, como no cartão de crédito.'],['Cliente é opcional','Nenhuma venda exige cadastro. Guarde só quem você quer lembrar.'],['Seus dados são seus','Só você acessa os registros do seu estabelecimento.']].map(([b,p])=>`<div><b>${b}</b><p>${p}</p></div>`).join('');
+
+/* pilot form */
+$('#form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const nome=$('#f-nome').value.trim(),rest=$('#f-rest').value.trim();
+  if(!nome||!rest){$('#err').textContent='Preencha seu nome e o nome do restaurante.';(!nome?$('#f-nome'):$('#f-rest')).focus();return}
+  $('#err').textContent='';
+  const tipo=document.querySelector('input[name=tipo]:checked').value,cid=$('#f-cid').value.trim(),zap=$('#f-zap').value.trim();
+  $('#msg').textContent=`Olá, BIRDZ! Quero ser restaurante piloto.\nNome: ${nome}\nRestaurante: ${rest} (${tipo})`+(cid?`\nCidade: ${cid}`:'')+(zap?`\nWhatsApp: ${zap}`:'');
+  navigator.clipboard?.writeText($('#msg').textContent).then(()=>$('#donet').textContent='Mensagem copiada.').catch(()=>{});
+  $('#donet').textContent='Sua mensagem está pronta.';$('#done').classList.add('on');$('#done').scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+});
+$('#copymsg').onclick=e=>copy(e.currentTarget,$('#msg').textContent,'Copiar mensagem');
+
+
+/* refined motion */
+const nav=$('#nav'),prog=$('#prog'),hero=$('#topo');
+function onScroll(){
+  const h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+  prog.style.scale=(max>0?h.scrollTop/max:0)+' 1';
+  nav.classList.toggle('solid',h.scrollTop>hero.offsetHeight-80);
+}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+const ph=$('#phone');
+if(!reduce&&matchMedia('(hover:hover)').matches){
+  hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;ph.style.transform=`rotateY(${x*-10}deg) rotateX(${y*8}deg)`});
+  hero.addEventListener('pointerleave',()=>ph.style.transform='');
+}
+const mqItems=mods.map(m=>`<span>${m.n}</span>`).join('');
+$('#mq').innerHTML=mqItems+mqItems;
+}
+</script>
+</body>
+</html>
