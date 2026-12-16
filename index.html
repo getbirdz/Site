@@ -304,7 +304,6 @@ form .btn{margin-top:6px}
 .dbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .done .btn{min-height:44px}
 .done .btn.ig{background:var(--green);color:#fff}
-#copymsg{background:none;color:#1c1916;box-shadow:inset 0 0 0 1px #c9bdb0}
 .err{color:var(--peach);font-size:14px;min-height:1em}
 @media(max-width:860px){.pilot .grid{grid-template-columns:minmax(0,1fr)}}
 
@@ -535,6 +534,8 @@ footer a.ig{color:#f3ede4;font-weight:500}
       <fieldset>
         <legend>Seu negócio é</legend>
         <label class="chip"><input type="radio" name="tipo" value="Hamburgueria" checked><span>Hamburgueria</span></label>
+        <label class="chip"><input type="radio" name="tipo" value="Bar"><span>Bar</span></label>
+        <label class="chip"><input type="radio" name="tipo" value="Pizzaria"><span>Pizzaria</span></label>
         <label class="chip"><input type="radio" name="tipo" value="Lanchonete"><span>Lanchonete</span></label>
         <label class="chip"><input type="radio" name="tipo" value="Delivery"><span>Delivery</span></label>
         <label class="chip"><input type="radio" name="tipo" value="Outro"><span>Outro</span></label>
@@ -544,16 +545,14 @@ footer a.ig{color:#f3ede4;font-weight:500}
         <label>Nome do restaurante<input id="f-rest" required></label>
       </div>
       <div class="two">
-        <label>Cidade<input id="f-cid" autocomplete="address-level2" placeholder="São Bernardo do Campo"></label>
-        <label>WhatsApp<input id="f-zap" type="tel" autocomplete="tel" inputmode="tel" placeholder="(11) 90000-0000"></label>
+        <label>Cidade<input id="f-cid" autocomplete="address-level2" required placeholder="São Bernardo do Campo"></label>
+        <label>WhatsApp<input id="f-zap" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(11) 90000-0000"></label>
       </div>
       <p class="err" id="err"></p>
       <button class="btn pri" type="submit">Quero participar<svg class="ar"><use href="#ar"/></svg></button>
-      <div class="done" id="done" aria-live="polite">
-        <b id="donet">Sua mensagem está pronta.</b> Abra a conversa com <b>@birdz.erp</b> no Instagram, cole a mensagem e envie.
-        <div class="dbtns"><a class="btn ig" href="https://ig.me/m/birdz.erp" target="_blank" rel="noopener">Abrir conversa no Instagram<svg class="ar"><use href="#ar"/></svg></a>
-        <pre id="msg"></pre>
-        <button class="btn" type="button" id="copymsg">Copiar mensagem</button></div>
+      <div class="done" id="done" role="status" aria-live="polite">
+        <b id="donet">Inscrição enviada!</b> <span id="doned">Recebemos seus dados e em breve a equipe BIRDZ entra em contato.</span>
+        <div class="dbtns"><a class="btn ig" href="https://www.instagram.com/birdz.erp/" target="_blank" rel="noopener">Siga @birdz.erp no Instagram<svg class="ar"><use href="#ar"/></svg></a></div>
       </div>
     </form>
   </div>
@@ -684,18 +683,33 @@ $('#copy').onclick=e=>copy(e.currentTarget,$('#slist').textContent,'Copiar lista
 /* rules */
 $('#rules').innerHTML=[['Sem números inventados','Tudo é calculado a partir dos seus registros, sem promessas de resultado.'],['Venda não é dinheiro no bolso','Venda registrada e dinheiro recebido aparecem separados, como no cartão de crédito.'],['Cliente é opcional','Nenhuma venda exige cadastro. Guarde só quem você quer lembrar.'],['Seus dados são seus','Só você acessa os registros do seu estabelecimento.']].map(([b,p])=>`<div><b>${b}</b><p>${p}</p></div>`).join('');
 
-/* pilot form */
-$('#form').addEventListener('submit',e=>{
+/* pilot form -> Google Forms */
+const GF='https://docs.google.com/forms/d/e/1FAIpQLSc9Q9feSYMN9b_kr5LkzuA_z2GY4MK2cspqVceM0gJIEmhL2A/formResponse';
+const GFTIPOS=['Hamburgueria','Bar','Pizzaria','Lanchonete','Delivery'];
+const sendBtn=$('#form button[type=submit]'),sendLbl=sendBtn.innerHTML;
+$('#form').addEventListener('submit',async e=>{
   e.preventDefault();
-  const nome=$('#f-nome').value.trim(),rest=$('#f-rest').value.trim();
-  if(!nome||!rest){$('#err').textContent='Preencha seu nome e o nome do restaurante.';(!nome?$('#f-nome'):$('#f-rest')).focus();return}
+  const v=id=>$('#'+id).value.trim(),nome=v('f-nome'),rest=v('f-rest'),cid=v('f-cid'),zap=v('f-zap');
+  const miss=[['f-nome',nome],['f-rest',rest],['f-cid',cid],['f-zap',zap]].find(x=>!x[1]);
+  if(miss){$('#err').textContent='Preencha todos os campos para enviar sua inscrição.';$('#'+miss[0]).focus();return}
+  if(zap.replace(/\D/g,'').length<10){$('#err').textContent='Confira o número de WhatsApp, com DDD.';$('#f-zap').focus();return}
   $('#err').textContent='';
-  const tipo=document.querySelector('input[name=tipo]:checked').value,cid=$('#f-cid').value.trim(),zap=$('#f-zap').value.trim();
-  $('#msg').textContent=`Olá, BIRDZ! Quero ser restaurante piloto.\nNome: ${nome}\nRestaurante: ${rest} (${tipo})`+(cid?`\nCidade: ${cid}`:'')+(zap?`\nWhatsApp: ${zap}`:'');
-  navigator.clipboard?.writeText($('#msg').textContent).then(()=>$('#donet').textContent='Mensagem copiada.').catch(()=>{});
-  $('#donet').textContent='Sua mensagem está pronta.';$('#done').classList.add('on');$('#done').scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+  const tipo=document.querySelector('input[name=tipo]:checked').value,body=new URLSearchParams();
+  body.append('entry.1749492407',nome);body.append('entry.450387514',rest);body.append('entry.1629106596',cid);body.append('entry.1929111668',zap);
+  if(GFTIPOS.includes(tipo))body.append('entry.1117746597',tipo);
+  else{body.append('entry.1117746597','__other_option__');body.append('entry.1117746597.other_option_response',tipo)}
+  sendBtn.disabled=true;sendBtn.textContent='Enviando…';
+  try{
+    await fetch(GF,{method:'POST',mode:'no-cors',body});
+    $('#form').querySelectorAll('input').forEach(i=>i.disabled=true);
+    sendBtn.style.display='none';
+    $('#donet').textContent='Inscrição enviada!';$('#doned').textContent='Recebemos seus dados e em breve a equipe BIRDZ entra em contato.';
+    $('#done').classList.add('on');$('#done').scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+  }catch(err){
+    sendBtn.disabled=false;sendBtn.innerHTML=sendLbl;
+    $('#err').textContent='Não conseguimos enviar agora. Confira sua internet e tente de novo, ou chame a gente no Instagram @birdz.erp.';
+  }
 });
-$('#copymsg').onclick=e=>copy(e.currentTarget,$('#msg').textContent,'Copiar mensagem');
 
 
 /* refined motion */
